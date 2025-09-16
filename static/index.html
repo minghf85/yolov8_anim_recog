@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动漫人物识别系统</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- 页面头部 -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="title">
+                    <i class="fas fa-robot"></i>
+                    动漫人物识别系统
+                </h1>
+                <div class="status-panel">
+                    <div class="status-item" id="server-status">
+                        <i class="fas fa-circle status-indicator"></i>
+                        <span>服务器状态</span>
+                    </div>
+                    <div class="status-item" id="model-status">
+                        <i class="fas fa-brain status-indicator"></i>
+                        <span>模型状态</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="main">
+        <div class="container">
+            <!-- 上传区域 -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <h3>上传图片进行识别</h3>
+                        <p>支持 JPG、PNG、WEBP 格式，拖拽或点击选择文件</p>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                        <button class="upload-btn" id="uploadBtn">
+                            <i class="fas fa-folder-open"></i>
+                            选择文件
+                        </button>
+                    </div>
+                </div>
+                <div class="upload-preview" id="uploadPreview" style="display: none;">
+                    <img id="previewImage" alt="预览图片">
+                    <div class="preview-info">
+                        <span id="fileName"></span>
+                        <span id="fileSize"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 功能选择和参数配置 -->
+            <section class="control-section">
+                <div class="function-panel">
+                    <h3><i class="fas fa-cogs"></i> 功能选择</h3>
+                    <div class="function-buttons">
+                        <button class="function-btn active" data-function="detect_recognize">
+                            <i class="fas fa-search-plus"></i>
+                            <span>智能检测+识别</span>
+                            <small>推荐：先检测位置再识别角色</small>
+                        </button>
+                        <button class="function-btn" data-function="detect">
+                            <i class="fas fa-crosshairs"></i>
+                            <span>仅检测</span>
+                            <small>只检测人物位置，不识别具体角色</small>
+                        </button>
+                        <button class="function-btn" data-function="recognize">
+                            <i class="fas fa-user-tag"></i>
+                            <span>仅识别</span>
+                            <small>直接识别整张图片中的角色</small>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="params-panel">
+                    <h3><i class="fas fa-sliders-h"></i> 参数配置</h3>
+                    <div class="params-grid">
+                        <div class="param-group">
+                            <label for="detectConf">检测置信度</label>
+                            <div class="slider-container">
+                                <input type="range" id="detectConf" min="0.01" max="0.99" value="0.1" step="0.01">
+                                <span class="slider-value">0.10</span>
+                            </div>
+                            <small>较低值可检测更多目标，但可能有误检</small>
+                        </div>
+                        
+                        <div class="param-group">
+                            <label for="recogConf">识别置信度</label>
+                            <div class="slider-container">
+                                <input type="range" id="recogConf" min="0.01" max="0.99" value="0.1" step="0.01">
+                                <span class="slider-value">0.10</span>
+                            </div>
+                            <small>识别结果的可信度阈值</small>
+                        </div>
+                        
+                        <div class="param-group">
+                            <label for="iouThreshold">IoU 阈值</label>
+                            <div class="slider-container">
+                                <input type="range" id="iouThreshold" min="0.1" max="0.9" value="0.5" step="0.05">
+                                <span class="slider-value">0.50</span>
+                            </div>
+                            <small>重叠框过滤阈值</small>
+                        </div>
+                        
+                        <div class="param-group">
+                            <label for="maxDet">最大检测数</label>
+                            <div class="slider-container">
+                                <input type="range" id="maxDet" min="1" max="200" value="100" step="1">
+                                <span class="slider-value">100</span>
+                            </div>
+                            <small>单张图片最多检测目标数量</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-panel">
+                    <button class="analyze-btn" id="analyzeBtn" disabled>
+                        <i class="fas fa-play"></i>
+                        开始分析
+                    </button>
+                    <button class="clear-btn" id="clearBtn">
+                        <i class="fas fa-trash"></i>
+                        清除结果
+                    </button>
+                </div>
+            </section>
+
+            <!-- 结果展示区 -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <h3><i class="fas fa-chart-line"></i> 分析结果</h3>
+                
+                <!-- 图像展示 -->
+                <div class="image-results">
+                    <div class="image-container">
+                        <h4>原始图像</h4>
+                        <div class="image-wrapper">
+                            <img id="originalImage" alt="原始图像">
+                            <canvas id="detectionCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 检测结果 -->
+                <div class="detection-results">
+                    <div class="results-summary">
+                        <div class="summary-card">
+                            <i class="fas fa-crosshairs"></i>
+                            <div>
+                                <h4>检测到目标</h4>
+                                <span id="detectionCount">0</span>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <i class="fas fa-user-check"></i>
+                            <div>
+                                <h4>成功识别</h4>
+                                <span id="recognitionCount">0</span>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <i class="fas fa-stopwatch"></i>
+                            <div>
+                                <h4>处理时间</h4>
+                                <span id="processingTime">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="results-details">
+                        <div class="results-list">
+                            <h4>检测详情</h4>
+                            <div id="detectionList" class="detection-items"></div>
+                        </div>
+                        
+                        <div class="performance-stats">
+                            <h4>性能统计</h4>
+                            <div id="performanceStats" class="stats-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 加载提示 -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3>正在分析图像...</h3>
+            <p id="loadingStatus">准备中</p>
+        </div>
+    </div>
+
+    <!-- 错误提示 -->
+    <div class="error-toast" id="errorToast" style="display: none;">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span id="errorMessage"></span>
+        <button onclick="hideError()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- 成功提示 -->
+    <div class="success-toast" id="successToast" style="display: none;">
+        <i class="fas fa-check-circle"></i>
+        <span id="successMessage"></span>
+        <button onclick="hideSuccess()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- 检测信息弹窗 -->
+    <div class="detection-modal" id="detectionModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">检测信息</h3>
+                <button class="modal-close" onclick="hideDetectionModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 检测信息内容 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 悬停提示框 -->
+    <div class="hover-tooltip" id="hoverTooltip" style="display: none;">
+        <div class="tooltip-content" id="tooltipContent">
+            <!-- 悬停信息内容 -->
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
