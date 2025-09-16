@@ -1,0 +1,7 @@
+path: h:/cache/cv/dataset/iCartoonFace/detect/yolo_icartoonface_detect
+train: images/train
+val: images/val
+
+nc: 1
+
+names: ['face']
